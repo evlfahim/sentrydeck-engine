@@ -31,7 +31,7 @@ export function parseRules(json: string): GameRules {
     try {
       // Use Function constructor to create action functions from string bodies.
       // Each action receives (state, player) and must return the (mutated) state.
-      const fn = new Function('state', 'player', `"use strict"; ${actionBody}`) as (state: GameState, player: Player) => GameState;
+      const fn = new Function('state', 'player', `${actionBody}; return state;`) as (state: GameState, player: Player) => GameState;
       actions[actionName] = fn;
     } catch (e) {
       throw new Error(`Failed to parse action "${actionName}": ${e instanceof Error ? e.message : String(e)}`);

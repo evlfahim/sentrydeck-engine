@@ -11,6 +11,7 @@ function App() {
   const rules = parseRules(JSON.stringify(rulesData));
   const engineRef = useRef<GameEngine | null>(null);
   const networkRef = useRef<NetworkManager | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Initialize engine and network once
   useEffect(() => {
@@ -49,6 +50,8 @@ function App() {
         console.error('Game loop error:', err);
       }
     }, 2000);
+
+    intervalRef.current = interval;
 
     return () => {
       clearInterval(interval);
