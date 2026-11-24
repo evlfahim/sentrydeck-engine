@@ -22,10 +22,12 @@ function App() {
   const [connecting, setConnecting] = useState(false);
   const [peerId, setPeerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hostPlayerId] = useState('player1');
   const [botDifficulty] = useState<'easy' | 'hard'>('easy');
   const botTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastProcessedTurnRef = useRef<number>(-1);
+
+  // The current user's player ID: host/join mode determines role
+  const myPlayerId = mode === 'join' ? 'player2' : 'player1';
 
   const { state, update } = useGame({
     turn: 0,
@@ -51,7 +53,8 @@ function App() {
 
   // Initialize engine
   useEffect(() => {
-    const engine = new GameEngine(rules, [hostPlayerId, 'player2']);
+    // In all modes, the engine tracks both players: player1 (host) and player2 (joiner/bot)
+    const engine = new GameEngine(rules, ['player1', 'player2']);
     // In offline mode, mark player2 as a bot so the AI tick works
     if (mode === 'offline') {
       const p2 = engine.state.players.find(p => p.id === 'player2');
@@ -64,7 +67,7 @@ function App() {
     return () => {
       cleanup();
     };
-  }, [rules, hostPlayerId, update, cleanup, mode]);
+  }, [rules, mode, update, cleanup]);
 
   // Start bot AI in offline mode
   useEffect(() => {
@@ -131,6 +134,14 @@ function App() {
     network.peer.on('connection', (conn: DataConnection) => {
       console.log('Incoming connection from:', conn.peer);
       conn.on('data', (data: unknown) => {
+        // Handle state request from joiner
+        if (data && typeof data === 'object' && 'type' in data && (data as any).type === 'request-state') {
+          if (engineRef.current) {
+            conn.send(engineRef.current.state);
+            console.log('Sent game state to joiner');
+          }
+          return;
+        }
         if (data && typeof data === 'object' && 'turn' in data && 'players' in data) {
           const gameState = data as GameState;
           engineRef.current!.state = gameState;
@@ -218,10 +229,12 @@ function App() {
     if (!validateMove(rules, move)) return;
 
     const engine = engineRef.current;
-    const newState = engine.applyMove(hostPlayerId, move);
+    // In join mode, the joiner is player2; in host mode, the host is player1
+    const currentPlayerId = mode === 'join' ? 'player2' : 'player1';
+    const newState = engine.applyMove(currentPlayerId, move);
     update(newState);
     networkRef.current.broadcast(newState);
-  }, [hostPlayerId, rules, update]);
+  }, [mode, rules, update]);
 
   // P2P game loop: handle turns
   useEffect(() => {
@@ -264,10 +277,13 @@ function App() {
   // Sync state from remote peer on connection
   useEffect(() => {
     if (mode === 'join' && connected && engineRef.current && networkRef.current) {
-      // Request initial state from host
-      networkRef.current.broadcast(engineRef.current.state);
+      // Request initial state from host by sending a special message
+      const conn = networkRef.current.connections.get(remotePeerId.trim());
+      if (conn) {
+        conn.send({ type: 'request-state' });
+      }
     }
-  }, [mode, connected]);
+  }, [mode, connected, remotePeerId]);
 
   return (
     <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
@@ -364,7 +380,7 @@ function App() {
       {mode !== 'offline' && connected && state.players.length > 0 && (
         <div style={{ marginBottom: '20px', padding: '12px', background: '#e8f4e8', borderRadius: '8px' }}>
           <h3>Your Turn</h3>
-          <p>Player: {state.players[0]?.id}</p>
+          <p>Player: {myPlayerId}</p>
           <button onClick={() => sendMove('play')} style={{ marginRight: '8px', padding: '8px 16px' }}>Play</button>
           <button onClick={() => sendMove('pass')} style={{ padding: '8px 16px' }}>Pass</button>
         </div>
