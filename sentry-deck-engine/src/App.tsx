@@ -52,6 +52,11 @@ function App() {
   // Initialize engine
   useEffect(() => {
     const engine = new GameEngine(rules, [hostPlayerId, 'player2']);
+    // In offline mode, mark player2 as a bot so the AI tick works
+    if (mode === 'offline') {
+      const p2 = engine.state.players.find(p => p.id === 'player2');
+      if (p2) p2.isBot = true;
+    }
     engineRef.current = engine;
     update(engine.state);
     lastProcessedTurnRef.current = -1;
@@ -59,7 +64,7 @@ function App() {
     return () => {
       cleanup();
     };
-  }, [rules, hostPlayerId, update, cleanup]);
+  }, [rules, hostPlayerId, update, cleanup, mode]);
 
   // Start bot AI in offline mode
   useEffect(() => {
