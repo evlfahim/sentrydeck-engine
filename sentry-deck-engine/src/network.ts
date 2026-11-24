@@ -2,7 +2,7 @@ import type { GameState } from './types';
 import Peer from 'peerjs';
 
 // Type-safe DataConnection type from PeerJS
-type DataConnection = ReturnType<typeof Peer.prototype.connect>;
+export type DataConnection = ReturnType<typeof Peer.prototype.connect>;
 
 export type DataHandler = (data: GameState) => void;
 
