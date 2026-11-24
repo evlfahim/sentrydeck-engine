@@ -1,11 +1,14 @@
+import type { GameState } from './types';
 import Peer from 'peerjs';
-import { GameState } from './types';
+
+// Type-safe DataConnection type from PeerJS
+type DataConnection = ReturnType<typeof Peer.prototype.connect>;
 
 export type DataHandler = (data: GameState) => void;
 
 export class NetworkManager {
   peer: Peer;
-  connections: Map<string, Peer.DataConnection>;
+  connections: Map<string, DataConnection>;
   onMessage: DataHandler;
 
   constructor(onMessage?: DataHandler) {
@@ -20,7 +23,9 @@ export class NetworkManager {
     this.peer.on('connection', (conn) => {
       console.log('Incoming connection from:', conn.peer);
       this.connections.set(conn.peer, conn);
-      conn.on('data', (data: GameState) => this.handleData(data));
+      conn.on('data', (data: unknown) => {
+        this.handleData(data as GameState);
+      });
       conn.on('close', () => {
         console.log('Connection closed from:', conn.peer);
         this.connections.delete(conn.peer);
@@ -38,14 +43,16 @@ export class NetworkManager {
   }
 
   /** Connect to a remote peer by its ID */
-  connectTo(peerId: string): Peer.DataConnection | null {
+  connectTo(peerId: string): DataConnection | null {
     if (!this.peer.id) {
       console.warn('Peer not ready yet. Cannot connect.');
       return null;
     }
     const conn = this.peer.connect(peerId);
     this.connections.set(peerId, conn);
-    conn.on('data', (data: GameState) => this.handleData(data));
+    conn.on('data', (data: unknown) => {
+      this.handleData(data as GameState);
+    });
     conn.on('close', () => {
       console.log('Remote connection closed:', peerId);
       this.connections.delete(peerId);

@@ -1,4 +1,4 @@
-import { GameState, GameRules, Player } from './types';
+import type { GameState, GameRules } from './types';
 
 export class GameEngine {
   state: GameState;
@@ -36,6 +36,8 @@ export class GameEngine {
     }
 
     this.state.turn = (this.state.turn + 1) % this.state.players.length;
-    return this.state;
+
+    // Return a new reference so React detects the change
+    return structuredClone(this.state);
   }
 }

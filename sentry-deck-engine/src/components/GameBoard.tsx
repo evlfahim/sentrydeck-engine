@@ -1,5 +1,4 @@
-import React from 'react';
-import { GameState } from '../types';
+import type { GameState } from '../types';
 
 export function GameBoard({ state }: { state: GameState }) {
   return (

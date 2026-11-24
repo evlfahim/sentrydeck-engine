@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GameState } from '../types';
+import type { GameState } from '../types';
 
 export function useGame(initialState: GameState) {
   const [state, setState] = useState(initialState);

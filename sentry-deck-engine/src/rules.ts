@@ -1,4 +1,4 @@
-import { GameRules, GameState, Player } from './types';
+import type { GameRules, GameState, Player } from './types';
 
 /**
  * Parse a JSON rules string into a GameRules object.
