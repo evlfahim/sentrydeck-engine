@@ -3,7 +3,7 @@
   "maxPlayers": 2,
   "winCondition": "score >= 10",
   "actions": {
-    "play": "state.players[state.turn].score++; state.log.push(state.players[state.turn].id + ' played a card'); state",
-    "pass": "state.log.push(state.players[state.turn].id + ' passed'); state"
+    "play": "state.players[state.turn].score++; state.log.push('played'); state",
+    "pass": "state.log.push('passed'); state"
   }
 }
